@@ -27,9 +27,34 @@ The plugin has no runtime dependencies; `bootstrap.php` registers its own autolo
 
 ### With Composer
 
+The package is not on Packagist yet (the listing is pending), so tell Composer where it lives first, then require it:
+
 ```sh
+composer config repositories.newsapi-pull '{"type": "vcs", "url": "https://github.com/IndianOpinion/newsapi-pull", "no-api": true}'
 composer require indianopinion/newsapi-pull
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "name": "newsapi-pull",
+            "type": "vcs",
+            "url": "https://github.com/IndianOpinion/newsapi-pull",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "indianopinion/newsapi-pull": "^0.1.0"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of the GitHub API. Without it, an anonymous install fails once the API's limit of 60 requests an hour is used up, which happens quickly on shared machines and CI runners. With it, no GitHub token is needed. The plugin has no runtime Composer dependencies, so this one entry is all it needs.
+
+When the Packagist listing is live, the plain `composer require indianopinion/newsapi-pull` will work and the `repositories` entry can go.
 
 With `composer/installers` the package lands in `wp-content/plugins/newsapi-pull/` (its type is `wordpress-plugin`).
 
