@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CI workflow running `composer validate`, a PHP lint pass, phpcs, PHPStan and PHPUnit on PHP 8.1, 8.2 and 8.3, as CONTRIBUTING describes (#6).
+
 ### Fixed
 
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
