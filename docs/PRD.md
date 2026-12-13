@@ -180,8 +180,9 @@ run; an invalid pull is never sent.
     tier searches articles up to a month old.
 19. **Page size**: 1 to 100, default 50. **Max pages per run**: 1 to 5,
     default 1.
-20. **Schedule**: an interval in minutes, at least 15, default 60. A pull can
-    be paused.
+20. **Schedule**: an interval in minutes, 15 to 10080 (one week), default
+    60. A pull can be paused. The scheduler clamps a stored value to the
+    same range, so an out-of-range value can never park a pull.
 21. **Draft settings**: post type (default `post`, any type that supports
     title and editor), author (a user who can edit posts; default the user
     who saved the pull), categories and tags to add, and an optional status
@@ -674,7 +675,7 @@ events cleared. Posts and post meta are never touched.
 | Content snippet in note | off | 72 |
 | Kill switch | off | 102 |
 | Debug log | off | section 11 |
-| Pull interval | 60 minutes, minimum 15 | 20 |
+| Pull interval | 60 minutes, range 15 to 10080 | 20 |
 | Page size | 50, range 1 to 100 | 19 |
 | Max pages per run | 1, range 1 to 5 | 19 |
 | Max drafts per run | 50 | 43 |

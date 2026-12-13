@@ -20,6 +20,34 @@ final class LifecycleTest extends TestCase
         return (new AdminPage($this->plugin))->handle($action, $post + ['_wpnonce' => wp_create_nonce('newsapi_pull_' . $action)]);
     }
 
+    public function testHugeIntervalIsRefusedAtSaveAndNeverScheduledBeyondAWeek(): void
+    {
+        $this->configure();
+        $result = $this->handle('save_pull', ['slug' => 'top', 'endpoint' => 'headlines', 'country' => 'us', 'interval' => '99999999']);
+        self::assertFalse($result['ok']);
+        self::assertArrayHasKey('interval', $result['errors'] ?? []);
+        self::assertFalse(wp_next_scheduled(Scheduler::HOOK, ['top']));
+
+        // A pull stored before the bound existed: the schedule is clamped.
+        $pull = $this->addPull(['interval' => 99999999]);
+        $this->plugin->scheduler->sync($pull);
+        self::assertSame(self::NOW + 10080 * 60, wp_next_scheduled(Scheduler::HOOK, ['top']));
+        self::assertSame('newsapi_pull_10080min', \WpStub::$cron[Scheduler::HOOK . '|["top"]'][1]);
+        $schedules = $this->plugin->scheduler->cronSchedules([]);
+        self::assertSame(10080 * 60, $schedules['newsapi_pull_10080min']['interval']);
+    }
+
+    public function testSelfHealReschedulesAnEventParkedCenturiesAhead(): void
+    {
+        $this->configure();
+        $this->addPull(['interval' => 99999999]);
+        wp_schedule_event(self::NOW + 99999999 * 60, 'newsapi_pull_99999999min', Scheduler::HOOK, ['top']);
+        self::assertSame(['top'], $this->plugin->scheduler->selfHeal());
+        self::assertSame(self::NOW + 10080 * 60, wp_next_scheduled(Scheduler::HOOK, ['top']));
+        // A healthy event is left alone.
+        self::assertSame([], $this->plugin->scheduler->selfHeal());
+    }
+
     public function testT88SaveSchedulesPauseClearsSelfHealRestores(): void
     {
         $this->configure();
