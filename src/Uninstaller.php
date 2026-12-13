@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IndianOpinion\NewsApiPull;
 
+use IndianOpinion\NewsApiPull\Admin\AdminPage;
+
 /**
  * Removes everything the plugin stored, on every site. Posts and post meta
  * are the site's content and are never touched.
@@ -29,6 +31,8 @@ final class Uninstaller
         if (function_exists('is_multisite') && is_multisite()) {
             delete_site_option(Meter::OPTION);
         }
+        // User meta is shared by every site of a network: delete it once.
+        delete_metadata('user', 0, AdminPage::DISMISSED_META, '', true);
     }
 
     public static function site(): void

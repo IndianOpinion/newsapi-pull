@@ -24,6 +24,12 @@ final class AdminPage
         'export', 'import', 'add_example', 'refresh_catalogue',
     ];
 
+    /** User meta holding the keys of the notices a user dismissed. */
+    public const DISMISSED_META = 'newsapi_pull_dismissed_notices';
+
+    /** How many dismissed keys are kept per user (oldest dropped first). */
+    private const DISMISSED_MAX = 50;
+
     public function __construct(private readonly Plugin $plugin)
     {
     }
@@ -33,6 +39,13 @@ final class AdminPage
         add_action('admin_menu', [$this, 'menu']);
         add_action('admin_notices', [$this, 'notices']);
         add_action('admin_init', [$this, 'adminInit']);
+        add_action('admin_post_newsapi_pull_dismiss_notice', function (): void {
+            $get = wp_unslash($_GET);
+            $this->dismiss(is_array($get) ? $get : []);
+            $back = wp_get_referer();
+            wp_safe_redirect(is_string($back) && $back !== '' ? $back : admin_url());
+            exit;
+        });
         foreach (self::ACTIONS as $action) {
             add_action('admin_post_newsapi_pull_' . $action, function () use ($action): void {
                 $this->dispatch($action);
@@ -299,14 +312,74 @@ final class AdminPage
         if (!current_user_can('manage_options')) {
             return;
         }
+        // The plugin's own screen always shows every notice; elsewhere a
+        // notice this user dismissed stays hidden until its text changes.
+        $ownScreen = isset($_GET['page']) && $_GET['page'] === self::SLUG; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $dismissed = $this->dismissedKeys();
         foreach ($this->noticeList() as [$type, $text]) {
+            $key = self::noticeKey($type, $text);
+            if (!$ownScreen && in_array($key, $dismissed, true)) {
+                continue;
+            }
             printf(
-                '<div class="notice notice-%1$s"><p><strong>NewsAPI Pull:</strong> %2$s <a href="%3$s">Open the settings</a>.</p></div>',
+                '<div class="notice notice-%1$s"><p><strong>NewsAPI Pull:</strong> %2$s <a href="%3$s">Open the settings</a>.%4$s</p></div>',
                 esc_attr($type),
                 esc_html($text),
-                esc_url(self::pageUrl())
+                esc_url(self::pageUrl()),
+                $ownScreen ? '' : sprintf(' <a href="%s">Dismiss</a>', esc_url(self::dismissUrl($key)))
             );
         }
+    }
+
+    /** A stable key for one notice; a new text gives a new key, so it shows again. */
+    public static function noticeKey(string $type, string $text): string
+    {
+        return substr(md5($type . '|' . $text), 0, 12);
+    }
+
+    public static function dismissUrl(string $key): string
+    {
+        return add_query_arg([
+            'action' => 'newsapi_pull_dismiss_notice',
+            'notice' => $key,
+            '_wpnonce' => wp_create_nonce(self::nonceAction('dismiss_notice')),
+        ], admin_url('admin-post.php'));
+    }
+
+    /**
+     * Records that the current user dismissed a notice. Needs the capability
+     * and a valid nonce; changes nothing otherwise.
+     *
+     * @param array<string, mixed> $get Unslashed query values.
+     */
+    public function dismiss(array $get): bool
+    {
+        if (!current_user_can('manage_options')) {
+            return false;
+        }
+        $nonce = isset($get['_wpnonce']) && is_string($get['_wpnonce']) ? $get['_wpnonce'] : '';
+        if (!wp_verify_nonce($nonce, self::nonceAction('dismiss_notice'))) {
+            return false;
+        }
+        $key = isset($get['notice']) && is_string($get['notice']) ? $get['notice'] : '';
+        if (preg_match('/^[0-9a-f]{12}$/', $key) !== 1) {
+            return false;
+        }
+        $keys = $this->dismissedKeys();
+        if (!in_array($key, $keys, true)) {
+            $keys[] = $key;
+        }
+        update_user_meta(get_current_user_id(), self::DISMISSED_META, array_slice($keys, -self::DISMISSED_MAX));
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function dismissedKeys(): array
+    {
+        $keys = get_user_meta(get_current_user_id(), self::DISMISSED_META, true);
+        return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
     }
 
     /**
