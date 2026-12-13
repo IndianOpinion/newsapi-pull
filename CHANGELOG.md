@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Multisite: deleting a site now drops its `<prefix>newsapi_pull_seen` table, through core's `wpmu_drop_tables` filter. Before, the table stayed for good, and uninstall could not reach it because the deleted site is no longer listed (#18).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14

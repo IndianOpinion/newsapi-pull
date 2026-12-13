@@ -178,6 +178,22 @@ final class LifecycleTest extends TestCase
         self::assertSame($meta, \WpStub::$meta[$id]);
     }
 
+    public function testDeletingASiteDropsItsTableAndNoOtherSitesTable(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2, 3];
+        $this->plugin->register();
+        $tables = apply_filters('wpmu_drop_tables', ['wp_3_posts', 'wp_3_options'], 3);
+        self::assertSame(['wp_3_posts', 'wp_3_options', 'wp_3_newsapi_pull_seen'], $tables);
+        self::assertNotContains('wp_newsapi_pull_seen', $tables);
+        self::assertNotContains('wp_2_newsapi_pull_seen', $tables);
+        // Called twice, or with the table already listed: no duplicate.
+        self::assertSame($tables, apply_filters('wpmu_drop_tables', $tables, 3));
+        // Junk in, junk out.
+        self::assertSame('x', Plugin::dropTablesWithSite('x', 3));
+        self::assertSame([], Plugin::dropTablesWithSite([], 0));
+    }
+
     public function testActivationCreatesTheTable(): void
     {
         Plugin::activate();

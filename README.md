@@ -199,6 +199,7 @@ The settings page shows the plan and environment, the meter (used of limit, rese
 - The `content` field the API returns is truncated by the API. The plugin never fetches the article page to get more.
 - The image is stored as a URL in meta. It is not downloaded unless a site turns on `newsapi_pull_sideload_image`.
 - On a multisite network with the plugin activated per site, sites sharing one key share one quota that no site can see. Network-activate the plugin to keep one meter per key for the whole network.
+- On multisite, deleting a site drops that site's de-duplication table with the site's own tables (through core's `wpmu_drop_tables` filter). The filter only runs when the plugin is loaded in the request that deletes the site, which is always true when it is network-activated; with per-site activation, a site deleted from a request where the plugin is not active keeps its table.
 - Uninstall removes the plugin's options, pulls, meter, log and table, and never touches the drafts or their meta.
 
 ## FAQ
