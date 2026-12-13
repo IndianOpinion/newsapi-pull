@@ -21,7 +21,7 @@ Composer at runtime: `bootstrap.php` registers a PSR-4 autoloader.
 | `ArticlesResponse`, `SourcesResponse` | Typed responses | No |
 | `Settings` | The settings option, constants, plan, environment rule | Options |
 | `Meter` | Daily request meter per key, per site or per network | Options |
-| `Lock` | One run at a time per site, atomic option add | Options |
+| `Lock` | One run at a time per site: `INSERT IGNORE` to take, compare-and-swap `UPDATE` to take over an expired lock, owner-only `DELETE` to release | Options table (direct SQL) |
 | `State` | Site-wide key error and rate-limit back-off | Options |
 | `PullRepository` | Pulls and their run state, one option | Options |
 | `SeenStore` | The de-duplication table | `$wpdb` |
@@ -68,7 +68,7 @@ WP-Cron event (slug) / Run now / wp newsapi-pull run
 | Settings | option `newsapi_pull_settings` | no |
 | Pulls and their state | option `newsapi_pull_pulls` | no |
 | Meter | option `newsapi_pull_meter` (site option when network-activated) | no |
-| Lock | option `newsapi_pull_lock` (expiry time) | no |
+| Lock | option `newsapi_pull_lock` (`<expiry>:<holder token>`) | no |
 | Key error, rate-limit back-off | option `newsapi_pull_state` | no |
 | Run log | option `newsapi_pull_log`, last 200 | no |
 | Catalogue | transient `newsapi_pull_catalogue` and option `newsapi_pull_catalogue_fallback` | no |

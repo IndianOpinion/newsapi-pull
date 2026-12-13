@@ -147,6 +147,9 @@ final class WpDieException extends \RuntimeException
 final class FakeWpdb
 {
     public string $prefix = 'wp_';
+    public string $options = 'wp_options';
+    /** Called with the SQL before each options-table statement runs (to interleave a racing caller). @var (callable(string): void)|null */
+    public $beforeOptionQuery = null;
     public string $last_error = '';
     /** @var array<string, list<array<string, mixed>>> */
     public array $tables = [];
@@ -162,6 +165,15 @@ final class FakeWpdb
     public array $lockLog = [];
     /** Make GET_LOCK time out. */
     public bool $lockFails = false;
+
+    private function beforeOption(string $sql): void
+    {
+        $hook = $this->beforeOptionQuery;
+        if ($hook !== null) {
+            $this->beforeOptionQuery = null;
+            $hook($sql);
+        }
+    }
 
     public function get_charset_collate(): string
     {
@@ -206,6 +218,33 @@ final class FakeWpdb
         if (preg_match('/^DROP TABLE IF EXISTS (\S+)/', $sql, $m)) {
             unset($this->tables[$m[1]]);
             return true;
+        }
+        if (preg_match("/^INSERT IGNORE INTO (\\S+) \\(option_name, option_value, autoload\\) VALUES \\('([^']*)', '([^']*)', '([^']*)'\\)$/", $sql, $m) && $m[1] === $this->options) {
+            $this->beforeOption($sql);
+            if (array_key_exists($m[2], \WpStub::$options[\WpStub::$blog] ?? [])) {
+                return 0;
+            }
+            \WpStub::$options[\WpStub::$blog][$m[2]] = $m[3];
+            \WpStub::$autoload[\WpStub::$blog][$m[2]] = $m[4] === 'yes';
+            return 1;
+        }
+        if (preg_match("/^UPDATE (\\S+) SET option_value = '([^']*)' WHERE option_name = '([^']*)' AND option_value = '([^']*)'$/", $sql, $m) && $m[1] === $this->options) {
+            $this->beforeOption($sql);
+            $opts = \WpStub::$options[\WpStub::$blog] ?? [];
+            if (!array_key_exists($m[3], $opts) || (string) $opts[$m[3]] !== $m[4]) {
+                return 0;
+            }
+            \WpStub::$options[\WpStub::$blog][$m[3]] = $m[2];
+            return 1;
+        }
+        if (preg_match("/^DELETE FROM (\\S+) WHERE option_name = '([^']*)' AND option_value = '([^']*)'$/", $sql, $m) && $m[1] === $this->options) {
+            $this->beforeOption($sql);
+            $opts = \WpStub::$options[\WpStub::$blog] ?? [];
+            if (!array_key_exists($m[2], $opts) || (string) $opts[$m[2]] !== $m[3]) {
+                return 0;
+            }
+            unset(\WpStub::$options[\WpStub::$blog][$m[2]]);
+            return 1;
         }
         if (preg_match('/^INSERT INTO (\S+) /', $sql, $m)) {
             $table = $m[1];
@@ -289,6 +328,11 @@ final class FakeWpdb
             $had = isset($this->locks[$m[1]]);
             unset($this->locks[$m[1]]);
             return $had ? '1' : '0';
+        }
+        if (preg_match("/^SELECT option_value FROM (\\S+) WHERE option_name = '([^']*)' LIMIT 1$/", $sql, $m) && $m[1] === $this->options) {
+            $this->beforeOption($sql);
+            $opts = \WpStub::$options[\WpStub::$blog] ?? [];
+            return array_key_exists($m[2], $opts) ? (string) $opts[$m[2]] : null;
         }
         if (preg_match("/^SHOW TABLES LIKE '(.+)'$/", $sql, $m)) {
             $name = stripslashes(str_replace('\\_', '_', $m[1]));

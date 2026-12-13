@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- The run lock is now atomic. A fresh take is one `INSERT IGNORE` (not `add_option()`, which checks and then upserts, so two racing runs could both win), an expired lock is taken over by an `UPDATE` that matches the exact expired value, and the stored value carries a holder token so release deletes only the holder's own lock. A run that overran its TTL can no longer free the lock of the run that took over (#17).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14
