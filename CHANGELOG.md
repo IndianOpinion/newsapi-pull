@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Deleting a user who is a pull's author now moves the pull to the user chosen to receive the content. Without a reassignment the pull keeps failing validation and is skipped, as before, and the admin now shows a notice for any active pull that cannot run and why, instead of skipping it silently (#20).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14

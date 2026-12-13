@@ -344,6 +344,10 @@ final class AdminPage
             $state = $p->pulls->state($slug);
             if ($state['disabled_reason'] !== '') {
                 $out[] = ['error', sprintf('Pull "%s" is disabled: %s Edit and save it to re-enable it.', $slug, (string) $state['disabled_message'])];
+            } elseif ($plan !== '' && !$pull->paused && ($errors = $pull->validate($plan)) !== []) {
+                // A saved pull can become invalid later (its author deleted,
+                // the plan changed); every run then skips it, so say why.
+                $out[] = ['error', sprintf('Pull "%s" cannot run: %s Edit and save it.', $slug, (string) reset($errors))];
             }
         }
         return $out;
