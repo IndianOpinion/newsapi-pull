@@ -21,6 +21,9 @@ final class SeenStore
 
     public const DB_VERSION_OPTION = 'newsapi_pull_db_version';
 
+    /** Every column install() creates, checked before the version is stamped. */
+    public const COLUMNS = ['id', 'key_hash', 'key_kind', 'key_version', 'post_id', 'reason', 'pull_slug', 'created_at'];
+
     public const KIND_CANONICAL = 0;
 
     public const KIND_PLAIN = 1;
@@ -53,6 +56,18 @@ final class SeenStore
         $this->install();
     }
 
+    /**
+     * Re-checks the columns even when the version is current, and installs
+     * again if any is missing (daily maintenance). Repairs a site stamped by
+     * an earlier partial migration.
+     */
+    public function repair(): void
+    {
+        if ($this->missingColumns() !== []) {
+            $this->install();
+        }
+    }
+
     public function install(): void
     {
         global $wpdb;
@@ -75,11 +90,30 @@ final class SeenStore
             require_once (string) constant('ABSPATH') . 'wp-admin/includes/upgrade.php';
         }
         dbDelta($sql);
-        // dbDelta can skip silently; check the table really exists.
-        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
-        if ($found === $table) {
+        // dbDelta can skip silently, and DDL can fail part way. Stamp the
+        // version only when the table and every column really exist, so a
+        // partial migration is retried on the next ensure().
+        if ($this->missingColumns() === []) {
             update_option(self::DB_VERSION_OPTION, self::DB_VERSION, false);
         }
+    }
+
+    /**
+     * Expected columns the table lacks; every column when the table is missing.
+     *
+     * @return list<string>
+     */
+    public function missingColumns(): array
+    {
+        global $wpdb;
+        $table = $this->table();
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+        if ($found !== $table) {
+            return self::COLUMNS;
+        }
+        $present = $wpdb->get_col("SHOW COLUMNS FROM {$table}", 0); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $present = array_map('strtolower', array_map('strval', is_array($present) ? $present : []));
+        return array_values(array_diff(self::COLUMNS, $present));
     }
 
     public function drop(): void

@@ -128,6 +128,7 @@ final class Plugin
     {
         try {
             $this->seen->ensure();
+            $this->seen->repair();
             $deleted = $this->seen->prune($this->settings->retentionDays());
             $this->logger->debug(sprintf('Daily maintenance pruned %d rows.', $deleted));
         } catch (NewsApiPullException $e) {

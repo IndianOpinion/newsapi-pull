@@ -10,6 +10,7 @@ use IndianOpinion\NewsApiPull\Lock;
 use IndianOpinion\NewsApiPull\Meter;
 use IndianOpinion\NewsApiPull\Plugin;
 use IndianOpinion\NewsApiPull\Scheduler;
+use IndianOpinion\NewsApiPull\SeenStore;
 use IndianOpinion\NewsApiPull\Uninstaller;
 use IndianOpinion\NewsApiPull\Tests\TestCase;
 
@@ -176,6 +177,42 @@ final class LifecycleTest extends TestCase
         self::assertSame([], \WpStub::$cron);
         self::assertSame($posts, \WpStub::$posts);
         self::assertSame($meta, \WpStub::$meta[$id]);
+    }
+
+    public function testInstallCreatesEveryColumn(): void
+    {
+        $this->plugin->seen->install();
+        self::assertSame(SeenStore::COLUMNS, $GLOBALS['wpdb']->columns['wp_newsapi_pull_seen']);
+        self::assertSame([], $this->plugin->seen->missingColumns());
+    }
+
+    public function testAPartialMigrationIsNotStampedAndIsRetried(): void
+    {
+        $wpdb = $GLOBALS['wpdb'];
+        // A pre-upgrade schema: the table exists without `reason`, old version.
+        $wpdb->create('wp_newsapi_pull_seen', array_values(array_diff(SeenStore::COLUMNS, ['reason'])));
+        update_option(SeenStore::DB_VERSION_OPTION, 0);
+
+        // DDL fails: the version must stay old.
+        $wpdb->ddlFails = true;
+        $this->plugin->seen->ensure();
+        self::assertSame(['reason'], $this->plugin->seen->missingColumns());
+        self::assertSame(0, get_option(SeenStore::DB_VERSION_OPTION));
+
+        // DDL works again: the next ensure() repairs the column, then stamps.
+        $wpdb->ddlFails = false;
+        $this->plugin->seen->ensure();
+        self::assertSame([], $this->plugin->seen->missingColumns());
+        self::assertSame(SeenStore::DB_VERSION, get_option(SeenStore::DB_VERSION_OPTION));
+    }
+
+    public function testDailyMaintenanceRepairsASiteAlreadyStampedWithAColumnMissing(): void
+    {
+        $wpdb = $GLOBALS['wpdb'];
+        $wpdb->create('wp_newsapi_pull_seen', array_values(array_diff(SeenStore::COLUMNS, ['reason'])));
+        update_option(SeenStore::DB_VERSION_OPTION, SeenStore::DB_VERSION);
+        $this->plugin->onDaily();
+        self::assertSame([], $this->plugin->seen->missingColumns());
     }
 
     public function testActivationCreatesTheTable(): void

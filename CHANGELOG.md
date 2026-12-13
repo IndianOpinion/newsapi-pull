@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- The schema version is stamped only after `SHOW COLUMNS` finds every column of the de-duplication table, so a migration whose DDL failed part way is retried on the next use instead of being recorded as done. Daily maintenance also re-checks the columns and repairs a site that an earlier partial migration left stamped (#19).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14
