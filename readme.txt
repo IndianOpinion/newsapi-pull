@@ -49,7 +49,7 @@ No. Drafts and pending items only.
 
 = What does uninstall remove? =
 
-Uninstalling removes the plugin's settings, pulls, quota meter, run log, source catalogue cache and its de-duplication table. It never deletes, trashes or modifies the drafts or posts the plugin created, nor their meta: they are your site's content.
+Uninstalling removes the plugin's settings, pulls, quota meter, run log, source catalogue cache, its per-user admin transients and its de-duplication table. It never deletes, trashes or modifies the drafts or posts the plugin created, nor their meta: they are your site's content.
 
 == Changelog ==
 

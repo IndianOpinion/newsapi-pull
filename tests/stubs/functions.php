@@ -202,6 +202,7 @@ function switch_to_blog(int $id): bool
     WpStub::$blogStack[] = WpStub::$blog;
     WpStub::$blog = $id;
     $GLOBALS['wpdb']->prefix = $id === 1 ? 'wp_' : 'wp_' . $id . '_';
+    $GLOBALS['wpdb']->options = $GLOBALS['wpdb']->prefix . 'options';
     return true;
 }
 
@@ -210,6 +211,7 @@ function restore_current_blog(): bool
     $id = array_pop(WpStub::$blogStack) ?? 1;
     WpStub::$blog = $id;
     $GLOBALS['wpdb']->prefix = $id === 1 ? 'wp_' : 'wp_' . $id . '_';
+    $GLOBALS['wpdb']->options = $GLOBALS['wpdb']->prefix . 'options';
     return true;
 }
 

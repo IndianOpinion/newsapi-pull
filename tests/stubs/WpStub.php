@@ -147,6 +147,7 @@ final class WpDieException extends \RuntimeException
 final class FakeWpdb
 {
     public string $prefix = 'wp_';
+    public string $options = 'wp_options';
     public string $last_error = '';
     /** @var array<string, list<array<string, mixed>>> */
     public array $tables = [];
@@ -206,6 +207,32 @@ final class FakeWpdb
         if (preg_match('/^DROP TABLE IF EXISTS (\S+)/', $sql, $m)) {
             unset($this->tables[$m[1]]);
             return true;
+        }
+        if (preg_match("/^DELETE FROM (\\S+) WHERE option_name LIKE '((?:[^'\\\\]|\\\\.)*)'$/", $sql, $m) && $m[1] === $this->options) {
+            // Options and transients of the current site whose name matches the LIKE pattern.
+            $like = stripslashes($m[2]);
+            $regex = '/^' . preg_replace_callback('/\\\\(.)|%|_|[^\\\\%_]+/', static function (array $p): string {
+                if (isset($p[1]) && $p[1] !== '') {
+                    return preg_quote($p[1], '/');
+                }
+                return $p[0] === '%' ? '.*' : ($p[0] === '_' ? '.' : preg_quote($p[0], '/'));
+            }, $like) . '$/s';
+            $n = 0;
+            foreach (array_keys(\WpStub::$options[\WpStub::$blog] ?? []) as $name) {
+                if (preg_match($regex, (string) $name) === 1) {
+                    unset(\WpStub::$options[\WpStub::$blog][$name]);
+                    $n++;
+                }
+            }
+            foreach (array_keys(\WpStub::$transients[\WpStub::$blog] ?? []) as $name) {
+                foreach (['_transient_', '_transient_timeout_'] as $kind) {
+                    if (preg_match($regex, $kind . $name) === 1 && isset(\WpStub::$transients[\WpStub::$blog][$name])) {
+                        unset(\WpStub::$transients[\WpStub::$blog][$name]);
+                        $n++;
+                    }
+                }
+            }
+            return $n;
         }
         if (preg_match('/^INSERT INTO (\S+) /', $sql, $m)) {
             $table = $m[1];

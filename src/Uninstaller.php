@@ -21,6 +21,9 @@ final class Uninstaller
         SeenStore::DB_VERSION_OPTION,
     ];
 
+    /** Per-user transients written by the admin screen, keyed by user id. */
+    public const TRANSIENT_PREFIXES = ['newsapi_pull_form_', 'newsapi_pull_flash_'];
+
     public static function run(): void
     {
         Plugin::eachSite(true, static function (): void {
@@ -40,6 +43,25 @@ final class Uninstaller
         delete_transient(Catalogue::TRANSIENT);
         foreach (self::OPTIONS as $option) {
             delete_option($option);
+        }
+        self::deleteUserTransients();
+    }
+
+    /**
+     * Deletes the per-user form and flash transients (and their timeouts)
+     * from the options table. With a persistent object cache they live in
+     * the cache instead and expire on their own within ten minutes.
+     */
+    private static function deleteUserTransients(): void
+    {
+        global $wpdb;
+        foreach (self::TRANSIENT_PREFIXES as $prefix) {
+            foreach (['_transient_', '_transient_timeout_'] as $kind) {
+                $wpdb->query($wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    $wpdb->esc_like($kind . $prefix) . '%'
+                ));
+            }
         }
     }
 }
