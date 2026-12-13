@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- WP-CLI: `run --due` now refuses `--dry-run` and a slug instead of ignoring them, so a dry run can no longer become a real run; `quota --format` accepts only `table` or `json`, and `log --lines` only a whole number of 1 or more (#12).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14

@@ -174,7 +174,7 @@ See [`examples/site-filters.php`](examples/site-filters.php) for a working set.
 |---|---|
 | `wp newsapi-pull list` | Pulls with status, interval, last run and outcome |
 | `wp newsapi-pull run <slug> [--dry-run] [--yes]` | Runs one pull now. A dry run sends real requests (they count) and writes nothing |
-| `wp newsapi-pull run --due` | Runs every due pull, one after another. For sites with WP-Cron disabled |
+| `wp newsapi-pull run --due` | Runs every due pull, one after another. For sites with WP-Cron disabled. Takes no slug and no `--dry-run` (both are refused) |
 | `wp newsapi-pull validate <slug>` | Validation only, no request |
 | `wp newsapi-pull quota [--format=table\|json]` | The meter |
 | `wp newsapi-pull check <url>` | Both keys, hashes, version, and whether each is stored |
