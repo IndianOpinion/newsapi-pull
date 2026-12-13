@@ -199,7 +199,7 @@ The settings page shows the plan and environment, the meter (used of limit, rese
 - The `content` field the API returns is truncated by the API. The plugin never fetches the article page to get more.
 - The image is stored as a URL in meta. It is not downloaded unless a site turns on `newsapi_pull_sideload_image`.
 - On a multisite network with the plugin activated per site, sites sharing one key share one quota that no site can see. Network-activate the plugin to keep one meter per key for the whole network.
-- Uninstall removes the plugin's options, pulls, meter, log and table, and never touches the drafts or their meta.
+- Uninstall removes the plugin's options, pulls, meter, log, table and its per-user admin transients, and never touches the drafts or their meta.
 
 ## FAQ
 

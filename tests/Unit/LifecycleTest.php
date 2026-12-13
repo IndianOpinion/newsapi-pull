@@ -178,6 +178,33 @@ final class LifecycleTest extends TestCase
         self::assertSame($meta, \WpStub::$meta[$id]);
     }
 
+    public function testUninstallRemovesFormAndFlashTransientsOnEverySite(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2];
+        set_transient('newsapi_pull_form_5', ['q' => 'x'], 600);
+        set_transient('newsapi_pull_flash_5', ['ok' => false], 120);
+        update_option('_transient_newsapi_pull_form_7', ['q' => 'y']);
+        update_option('_transient_timeout_newsapi_pull_form_7', self::NOW + 600);
+        update_option('newsapi_pull_formatted_elsewhere', 'kept');
+        update_option('unrelated_option', 'kept');
+        switch_to_blog(2);
+        set_transient('newsapi_pull_flash_9', ['ok' => true], 120);
+        restore_current_blog();
+
+        Uninstaller::run();
+
+        self::assertFalse(get_transient('newsapi_pull_form_5'));
+        self::assertFalse(get_transient('newsapi_pull_flash_5'));
+        self::assertFalse(get_option('_transient_newsapi_pull_form_7'));
+        self::assertFalse(get_option('_transient_timeout_newsapi_pull_form_7'));
+        self::assertSame('kept', get_option('newsapi_pull_formatted_elsewhere'));
+        self::assertSame('kept', get_option('unrelated_option'));
+        switch_to_blog(2);
+        self::assertFalse(get_transient('newsapi_pull_flash_9'));
+        restore_current_blog();
+    }
+
     public function testActivationCreatesTheTable(): void
     {
         Plugin::activate();
