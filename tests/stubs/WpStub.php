@@ -32,6 +32,8 @@ final class WpStub
     /** @var array<int, list<string>> */
     public static array $userCaps = [1 => ['edit_posts', 'manage_options']];
     public static int $userId = 1;
+    /** @var array<int, array<string, mixed>> */
+    public static array $userMeta = [];
     /** @var list<string> Option names whose writes fail. */
     public static array $failWrites = [];
     /** @var list<mixed> Queued HTTP responses (arrays or WP_Error), consumed in order. */
@@ -77,6 +79,7 @@ final class WpStub
         self::$caps = ['manage_options', 'edit_posts'];
         self::$userCaps = [1 => ['edit_posts', 'manage_options']];
         self::$userId = 1;
+        self::$userMeta = [];
         self::$failWrites = [];
         self::$responses = [];
         self::$requests = [];

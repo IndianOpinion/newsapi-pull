@@ -190,7 +190,7 @@ With WP-Cron disabled, call it from the system cron, for example every 15 minute
 
 ## Observability
 
-The settings page shows the plan and environment, the meter (used of limit, reserve, remaining, reset time), each pull's last run, outcome, drafts created, rejections by reason, next run and any disabled or back-off state, and the last 50 run summaries. Admin notices appear for: plan not chosen, environment block, key error, quota exhausted, rate-limit back-off, stale catalogue and a disabled pull.
+The settings page shows the plan and environment, the meter (used of limit, reserve, remaining, reset time), each pull's last run, outcome, drafts created, rejections by reason, next run and any disabled or back-off state, and the last 50 run summaries. Admin notices appear for: plan not chosen, environment block, key error, quota exhausted, rate-limit back-off, stale catalogue and a disabled pull. Each administrator can dismiss a notice with its Dismiss link; it stays hidden for that user (stored in user meta) until its text changes, and the plugin's own screen under Tools always shows every notice.
 
 ## Limitations
 

@@ -273,6 +273,38 @@ function user_can(int $user, string $cap): bool
     return in_array($cap, WpStub::$userCaps[$user] ?? [], true);
 }
 
+function get_user_meta(int $user, string $key = '', bool $single = false): mixed
+{
+    $value = WpStub::$userMeta[$user][$key] ?? null;
+    return $value === null ? ($single ? '' : []) : ($single ? $value : [$value]);
+}
+
+function update_user_meta(int $user, string $key, mixed $value): bool
+{
+    WpStub::$userMeta[$user][$key] = $value;
+    return true;
+}
+
+function delete_metadata(string $type, int $objectId, string $key, mixed $value = '', bool $all = false): bool
+{
+    if ($type !== 'user') {
+        return false;
+    }
+    $had = false;
+    foreach (WpStub::$userMeta as $user => $meta) {
+        if (($all || $user === $objectId) && array_key_exists($key, $meta)) {
+            unset(WpStub::$userMeta[$user][$key]);
+            $had = true;
+        }
+    }
+    return $had;
+}
+
+function wp_get_referer(): string|false
+{
+    return false;
+}
+
 function get_current_user_id(): int
 {
     return WpStub::$userId;
