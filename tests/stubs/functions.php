@@ -453,7 +453,9 @@ function wp_unschedule_hook(string $hook): int
 function dbDelta(string $sql): array
 {
     if (preg_match('/CREATE TABLE (\S+)/', $sql, $m)) {
-        $GLOBALS['wpdb']->create($m[1]);
+        preg_match_all('/^\s+([a-z_]+) [a-z]+(?:\(\d+\))?/m', $sql, $cols);
+        $columns = array_values(array_filter($cols[1], static fn (string $c): bool => !in_array($c, ['PRIMARY', 'UNIQUE', 'KEY'], true)));
+        $GLOBALS['wpdb']->create($m[1], $columns);
     }
     return [];
 }

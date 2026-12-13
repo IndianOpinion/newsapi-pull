@@ -265,8 +265,10 @@ The PRD left these to the builder.
     before they spend quota.
 18. **Table creation** happens on activation (every site when network-wide)
     and lazily before any table use, so must-use installs and sites added
-    later work. After `dbDelta` the table is checked with `SHOW TABLES`
-    before the version is recorded.
+    later work. After `dbDelta` the table is checked with `SHOW TABLES` and
+    every column with `SHOW COLUMNS` before the version is recorded, so a
+    partial migration is retried on the next use. Daily maintenance checks
+    the columns again and reinstalls if one is missing.
 19. **Database errors.** After the first failure, `SeenStore` refuses every
     further call in the request without a query, and the run reports
     `db_error` once.

@@ -182,9 +182,43 @@ final class FakeWpdb
         }, $query);
     }
 
-    public function create(string $table): void
+    /** Column names per table, as dbDelta left them. @var array<string, list<string>> */
+    public array $columns = [];
+    /** Make every dbDelta call do nothing (denied or failed DDL). */
+    public bool $ddlFails = false;
+
+    /**
+     * What dbDelta does here: create a missing table with every column, or
+     * add the missing columns to an existing one.
+     *
+     * @param list<string> $columns
+     */
+    public function create(string $table, array $columns = []): void
     {
+        if ($this->ddlFails) {
+            return;
+        }
         $this->tables[$table] ??= [];
+        $this->columns[$table] = array_values(array_unique(array_merge($this->columns[$table] ?? [], $columns)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function get_col(string $sql, int $x = 0): array
+    {
+        if ($this->fail($sql)) {
+            return [];
+        }
+        if (preg_match('/^SHOW COLUMNS FROM (\S+)$/', $sql, $m)) {
+            if (!isset($this->tables[$m[1]])) {
+                $this->last_error = "Table '{$m[1]}' doesn't exist";
+                return [];
+            }
+            return $this->columns[$m[1]] ?? [];
+        }
+        $this->last_error = 'Unsupported query in FakeWpdb: ' . $sql;
+        return [];
     }
 
     private function fail(string $sql): bool
