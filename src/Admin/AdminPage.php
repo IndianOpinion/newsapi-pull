@@ -281,14 +281,32 @@ final class AdminPage
             echo $result['download']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             exit;
         }
-        set_transient('newsapi_pull_flash_' . get_current_user_id(), $result, 120);
-        $args = [];
-        if ($action === 'save_pull' && !$result['ok']) {
-            $args = ['view' => 'edit', 'pull' => $result['slug'] ?? ''];
-            set_transient('newsapi_pull_form_' . get_current_user_id(), $post, 600);
-        }
-        wp_safe_redirect(self::pageUrl($args));
+        wp_safe_redirect(self::pageUrl($this->remember($action, $post, $result)));
         exit;
+    }
+
+    /**
+     * Stores the flash message and, for a pull that failed validation, the
+     * submitted form so the editor can show it again.
+     *
+     * The form is kept only when the request passed the capability and nonce
+     * checks and then failed validation (the result carries field errors). A
+     * refused request writes no form, so a forged or unprivileged POST cannot
+     * prefill anyone's editor.
+     *
+     * @param array<string, mixed> $post
+     * @param array{ok: bool, message: string, errors?: array<string, string>, slug?: string} $result
+     * @return array<string, string> Query arguments for the redirect.
+     */
+    public function remember(string $action, array $post, array $result): array
+    {
+        set_transient('newsapi_pull_flash_' . get_current_user_id(), $result, 120);
+        if ($action !== 'save_pull' || $result['ok'] || !isset($result['errors'])) {
+            return [];
+        }
+        unset($post['_wpnonce'], $post['_wp_http_referer']);
+        set_transient('newsapi_pull_form_' . get_current_user_id(), $post, 600);
+        return ['view' => 'edit', 'pull' => $result['slug'] ?? ''];
     }
 
     /**
