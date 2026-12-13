@@ -108,12 +108,38 @@ final class Plugin
         add_filter('cron_schedules', [$this->scheduler, 'cronSchedules']);
         add_action(Scheduler::HOOK, [$this, 'onScheduledRun'], 10, 1);
         add_action(Scheduler::DAILY_HOOK, [$this, 'onDaily']);
+        add_action('deleted_user', [$this, 'onDeletedUser'], 10, 2);
         if (is_admin()) {
             (new AdminPage($this))->register();
             (new PostsColumn())->register();
         }
         if (defined('WP_CLI') && constant('WP_CLI') && class_exists('WP_CLI')) {
             \WP_CLI::add_command('newsapi-pull', new Command($this));
+        }
+    }
+
+    /**
+     * A deleted user stops being a pull author. When the admin chose a user
+     * to receive the content, pulls move to that user too. Without one, the
+     * pull keeps the old id and fails validation, so it does not run (and
+     * the admin notice says why) until an editor picks a new author.
+     */
+    public function onDeletedUser(mixed $userId, mixed $reassign = null): void
+    {
+        if (!is_numeric($userId) || (int) $userId < 1) {
+            return;
+        }
+        $to = is_numeric($reassign) ? (int) $reassign : 0;
+        foreach ($this->pulls->all() as $pull) {
+            if ($pull->author !== (int) $userId) {
+                continue;
+            }
+            if ($to > 0 && user_can($to, 'edit_posts')) {
+                $this->pulls->save($pull->with(['author' => $to]), false);
+                $this->logger->warning(sprintf('Pull "%s": author %d was deleted; drafts now go to user %d.', $pull->slug, (int) $userId, $to));
+            } else {
+                $this->logger->warning(sprintf('Pull "%s": author %d was deleted; the pull will not run until a new author is chosen.', $pull->slug, (int) $userId));
+            }
         }
     }
 
