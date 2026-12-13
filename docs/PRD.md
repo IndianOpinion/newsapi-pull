@@ -270,9 +270,10 @@ Before keys are computed:
 46. A public filter receives the URL first, so a redirect-unwrapping tool can
     return the publisher URL. A non-string or empty return means the original
     URL is used.
-47. Aggregator redirect hosts (a filterable list, empty by default) are
-    treated like case 45 when the filter in 46 returns them unchanged:
-    rejected with reason `wrapper_url`, nothing stored.
+47. Aggregator redirect hosts (a filterable list, `news.google.com` by
+    default) are treated like case 45 when the filter in 46 returns them
+    unchanged: rejected with reason `wrapper_url`, nothing stored. A site
+    that wants them can empty the list.
 48. User information in the URL is dropped and never stored.
 
 The canonical key:

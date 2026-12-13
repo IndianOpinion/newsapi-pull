@@ -73,6 +73,36 @@ final class UrlKeyTest extends TestCase
         self::assertSame([], newsapi_pull_keys('https://news.aggregator.example/rss/articles/xyz'));
     }
 
+    public function testGoogleNewsWrapperRejectedByDefault(): void
+    {
+        $this->configure();
+        $this->addPull();
+        $this->queueArticles([$this->article('https://news.google.com/rss/articles/XYZ', ['source' => ['id' => null, 'name' => 'Google News']])]);
+        $summary = $this->runPull();
+        self::assertSame(['wrapper_url' => 1], $summary['rejections']);
+        self::assertSame(0, $summary['created']);
+        self::assertSame([], $this->drafts());
+    }
+
+    public function testUnwrappedGoogleNewsUrlStillImports(): void
+    {
+        add_filter('newsapi_pull_url', static fn (string $url): string => str_contains($url, 'news.google.com') ? 'https://publisher.example.com/story' : $url);
+        $this->configure();
+        $this->addPull();
+        $this->queueArticles([$this->article('https://news.google.com/rss/articles/XYZ')]);
+        $summary = $this->runPull();
+        self::assertSame(1, $summary['created']);
+    }
+
+    public function testWrapperHostListCanBeEmptied(): void
+    {
+        add_filter('newsapi_pull_wrapper_hosts', static fn (): array => []);
+        $this->configure();
+        $this->addPull();
+        $this->queueArticles([$this->article('https://news.google.com/rss/articles/XYZ')]);
+        self::assertSame(1, $this->runPull()['created']);
+    }
+
     public function testT43UserInfoDropped(): void
     {
         self::assertSame('v1|example.com/a', $this->key('https://u:p@example.com/a'));
