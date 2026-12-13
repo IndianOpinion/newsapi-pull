@@ -163,6 +163,12 @@ final class FakeWpdb
     /** Make GET_LOCK time out. */
     public bool $lockFails = false;
 
+    public function get_blog_prefix(?int $blogId = null): string
+    {
+        $id = $blogId ?? \WpStub::$blog;
+        return $id === 1 ? 'wp_' : 'wp_' . $id . '_';
+    }
+
     public function get_charset_collate(): string
     {
         return 'DEFAULT CHARSET=utf8mb4';

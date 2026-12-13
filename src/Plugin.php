@@ -108,6 +108,7 @@ final class Plugin
         add_filter('cron_schedules', [$this->scheduler, 'cronSchedules']);
         add_action(Scheduler::HOOK, [$this, 'onScheduledRun'], 10, 1);
         add_action(Scheduler::DAILY_HOOK, [$this, 'onDaily']);
+        add_filter('wpmu_drop_tables', [self::class, 'dropTablesWithSite'], 10, 2);
         if (is_admin()) {
             (new AdminPage($this))->register();
             (new PostsColumn())->register();
@@ -115,6 +116,28 @@ final class Plugin
         if (defined('WP_CLI') && constant('WP_CLI') && class_exists('WP_CLI')) {
             \WP_CLI::add_command('newsapi-pull', new Command($this));
         }
+    }
+
+    /**
+     * Multisite: core drops the tables in this list when a site is deleted,
+     * so the site's de-duplication table goes with it. After deletion the
+     * site is no longer in get_sites(), so uninstall could never reach it.
+     *
+     * @param mixed $tables Table names core will drop.
+     * @param mixed $siteId The site being deleted.
+     * @return mixed
+     */
+    public static function dropTablesWithSite(mixed $tables, mixed $siteId = 0): mixed
+    {
+        global $wpdb;
+        if (!is_array($tables) || !is_numeric($siteId) || (int) $siteId < 1) {
+            return $tables;
+        }
+        $table = $wpdb->get_blog_prefix((int) $siteId) . SeenStore::TABLE;
+        if (!in_array($table, $tables, true)) {
+            $tables[] = $table;
+        }
+        return $tables;
     }
 
     public function onScheduledRun(mixed $slug): void
