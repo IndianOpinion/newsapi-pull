@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A pull interval now has an upper bound of 10080 minutes (one week). Validation refuses a larger value with a field error, the scheduler clamps any stored value to 15 to 10080, and the admin self-heal reschedules an event parked further out than that, so a typo with extra zeros can no longer park a pull for centuries (#15).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 
 ## [0.1.0] - 2026-11-14

@@ -655,7 +655,7 @@ final class AdminPage
         $select('sort_by', 'Sort (everything)', $str($values['sort_by']), Vocabulary::SORT_BY);
         $text('page_size', 'Page size', $str($values['page_size']), '1 to 100.');
         $text('max_pages', 'Max pages per run', $str($values['max_pages']), '1 to 5. The developer plan fetches page 1 only.');
-        $text('interval', 'Interval (minutes)', $str($values['interval']), 'At least 15.');
+        $text('interval', 'Interval (minutes)', $str($values['interval']), 'From 15 to 10080 (one week).');
         $text('max_age_hours', 'Max article age (hours)', $str($values['max_age_hours'] ?? ''), 'Empty: 72, or 96 on developer.');
         $text('daily_cap', 'Daily request cap for this pull', $str($values['daily_cap'] ?? ''), 'Empty: no per-pull cap.');
         $select('post_type', 'Post type', $str($values['post_type']), array_values(array_filter(

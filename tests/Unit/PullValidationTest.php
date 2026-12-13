@@ -111,6 +111,13 @@ final class PullValidationTest extends TestCase
         self::assertSame([], $this->errors(['page_size' => 100, 'max_pages' => 5, 'interval' => 15]));
     }
 
+    public function testIntervalHasAnUpperBound(): void
+    {
+        self::assertSame([], $this->errors(['interval' => 10080]));
+        self::assertArrayHasKey('interval', $this->errors(['interval' => 10081]));
+        self::assertArrayHasKey('interval', $this->errors(['interval' => 99999999]));
+    }
+
     public function testPagingIsRefusedOnTheDeveloperPlan(): void
     {
         self::assertArrayHasKey('max_pages', $this->errors(['max_pages' => 2], 'developer'));

@@ -9,6 +9,18 @@ namespace IndianOpinion\NewsApiPull;
  */
 final class PullDefinition
 {
+    /** Shortest interval in minutes. */
+    public const MIN_INTERVAL = 15;
+
+    /** Longest interval in minutes (one week). A typo with extra zeros must not park a pull for centuries. */
+    public const MAX_INTERVAL = 10080;
+
+    /** The interval a schedule may use, whatever is stored. */
+    public static function clampInterval(int $minutes): int
+    {
+        return min(self::MAX_INTERVAL, max(self::MIN_INTERVAL, $minutes));
+    }
+
     public const MAX_SOURCES = 20;
 
     public const MAX_QUERY = 500;
@@ -216,8 +228,10 @@ final class PullDefinition
         } elseif ($plan === 'developer' && $this->maxPages > 1) {
             $e['max_pages'] = 'The developer plan fetches page 1 only; paging needs plan paid.';
         }
-        if ($this->interval < 15) {
+        if ($this->interval < self::MIN_INTERVAL) {
             $e['interval'] = 'The interval must be at least 15 minutes.';
+        } elseif ($this->interval > self::MAX_INTERVAL) {
+            $e['interval'] = 'The interval must be at most 10080 minutes (one week).';
         }
         if (!in_array($this->rawStatus, self::ALLOWED_STATUSES, true)) {
             $e['status'] = 'Drafts are written as draft or pending only.';

@@ -20,7 +20,7 @@ final class Scheduler
 
     public static function recurrence(int $minutes): string
     {
-        return 'newsapi_pull_' . max(15, $minutes) . 'min';
+        return 'newsapi_pull_' . PullDefinition::clampInterval($minutes) . 'min';
     }
 
     /**
@@ -32,7 +32,7 @@ final class Scheduler
     public function cronSchedules(array $schedules): array
     {
         foreach ($this->pulls->all() as $pull) {
-            $minutes = max(15, $pull->interval);
+            $minutes = PullDefinition::clampInterval($pull->interval);
             $schedules[self::recurrence($minutes)] = [
                 'interval' => $minutes * 60,
                 'display' => sprintf('Every %d minutes (newsapi-pull)', $minutes),
@@ -59,7 +59,7 @@ final class Scheduler
         $recurrence = self::recurrence($pull->interval);
         // The recurrence must be known before the event is stored.
         add_filter('cron_schedules', [$this, 'cronSchedules']);
-        wp_schedule_event($this->clock->now() + $pull->interval * 60, $recurrence, self::HOOK, [$pull->slug]);
+        wp_schedule_event($this->clock->now() + PullDefinition::clampInterval($pull->interval) * 60, $recurrence, self::HOOK, [$pull->slug]);
     }
 
     public function unschedule(string $slug): void
@@ -68,7 +68,8 @@ final class Scheduler
     }
 
     /**
-     * Restores the event of any active pull that has none (admin load).
+     * Restores the event of any active pull that has none, or whose next
+     * run is further away than its clamped interval (admin load).
      *
      * @return list<string> Slugs that were rescheduled.
      */
@@ -76,7 +77,13 @@ final class Scheduler
     {
         $fixed = [];
         foreach ($this->pulls->all() as $slug => $pull) {
-            if ($this->isActive($pull) && wp_next_scheduled(self::HOOK, [$slug]) === false) {
+            if (!$this->isActive($pull)) {
+                continue;
+            }
+            $next = wp_next_scheduled(self::HOOK, [$slug]);
+            // Missing, or further out than the longest interval allows (an
+            // event stored before the upper bound existed): schedule again.
+            if ($next === false || $next > $this->clock->now() + PullDefinition::clampInterval($pull->interval) * 60) {
                 $this->sync($pull);
                 $fixed[] = $slug;
             }
