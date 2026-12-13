@@ -11,6 +11,12 @@ namespace IndianOpinion\NewsApiPull;
 final class Keys
 {
     /**
+     * Aggregator redirect hosts rejected unless an unwrap filter returns the
+     * publisher URL first. Keying them credits the story to the aggregator.
+     */
+    public const WRAPPER_HOSTS = ['news.google.com'];
+
+    /**
      * Keys for one URL.
      *
      * @return array{status: string, url: string, canonical: string, plain: string, canonical_hash: string, plain_hash: string, version: int, host: string}
@@ -88,7 +94,7 @@ final class Keys
 
     private function isWrapperHost(string $host): bool
     {
-        return self::hostIn($host, Vocabulary::stringList(apply_filters('newsapi_pull_wrapper_hosts', [])));
+        return self::hostIn($host, Vocabulary::stringList(apply_filters('newsapi_pull_wrapper_hosts', self::WRAPPER_HOSTS)));
     }
 
     /**
