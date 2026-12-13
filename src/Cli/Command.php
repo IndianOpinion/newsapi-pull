@@ -67,10 +67,10 @@ final class Command
      * : The pull to run.
      *
      * [--due]
-     * : Run every pull that is due, one after another (for a system cron).
+     * : Run every pull that is due, one after another (for a system cron). Takes no slug and no --dry-run.
      *
      * [--dry-run]
-     * : Send the requests (they count against the meter) and show what would be created; write nothing.
+     * : Send the requests (they count against the meter) and show what would be created; write nothing. Needs a slug.
      *
      * [--yes]
      * : Skip the dry-run confirmation.
@@ -81,6 +81,14 @@ final class Command
     public function run(array $args, array $assoc): void
     {
         if (!empty($assoc['due'])) {
+            // Refuse rather than ignore: a dry run that silently becomes a
+            // real run spends quota and writes drafts.
+            if (!empty($assoc['dry-run'])) {
+                \WP_CLI::error('--due cannot be combined with --dry-run. Dry-run one pull at a time: run <slug> --dry-run.');
+            }
+            if (($args[0] ?? '') !== '') {
+                \WP_CLI::error('--due runs every due pull and takes no slug. Give either a slug or --due.');
+            }
             $summaries = $this->plugin->runner->runDue();
             foreach ($summaries as $summary) {
                 $this->report($summary);
@@ -157,8 +165,12 @@ final class Command
      */
     public function quota(array $args, array $assoc): void
     {
+        $format = (string) ($assoc['format'] ?? 'table');
+        if (!in_array($format, ['table', 'json'], true)) {
+            \WP_CLI::error('--format must be table or json.');
+        }
         $m = $this->plugin->meter->snapshot();
-        if (($assoc['format'] ?? 'table') === 'json') {
+        if ($format === 'json') {
             \WP_CLI::line((string) wp_json_encode($m));
             return;
         }
@@ -265,7 +277,11 @@ final class Command
      */
     public function log(array $args, array $assoc): void
     {
-        $entries = $this->plugin->log->all(isset($assoc['pull']) ? (string) $assoc['pull'] : null, max(1, (int) ($assoc['lines'] ?? 20)));
+        $lines = (string) ($assoc['lines'] ?? '20');
+        if (preg_match('/^[1-9][0-9]*$/', $lines) !== 1) {
+            \WP_CLI::error('--lines must be a whole number of 1 or more.');
+        }
+        $entries = $this->plugin->log->all(isset($assoc['pull']) ? (string) $assoc['pull'] : null, (int) $lines);
         $rows = [];
         foreach ($entries as $e) {
             $rej = [];
